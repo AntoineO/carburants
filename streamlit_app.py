@@ -77,7 +77,7 @@ def parse_data(tree, fuel_type):
 # Interface Streamlit
 # -------------------------
 
-st.title("⛽ Comparateur de prix carburants")
+st.title("⛽ Comparateur de prix carburant")
 
 # Choix utilisateur
 fuel_type = st.selectbox("Carburant", ["Gazole", "SP95", "SP98", "E10", "E85", "GPLc"])
