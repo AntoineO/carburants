@@ -53,7 +53,8 @@ def parse_data(tree, fuel_type):
             lat = float(pdv.attrib.get("latitude", 0))
             lon = float(pdv.attrib.get("longitude", 0))
         cp = pdv.attrib.get("cp", "")
-        ville = pdv.attrib.get("ville", "")
+        ville_element = pdv.find("ville")
+        ville = ville_element.text if ville_element is not None else ""
         id_station = pdv.attrib.get("id", "")
         for prix in pdv.findall("prix"):
             carburant = prix.attrib.get("nom")
@@ -80,8 +81,8 @@ st.title("⛽ Comparateur de prix carburants")
 
 # Choix utilisateur
 fuel_type = st.selectbox("Carburant", ["Gazole", "SP95", "SP98", "E10", "E85", "GPLc"])
-# Changement ici: champ pour le code postal
-search_cp = st.text_input("Votre code postal (ex: 59380)", "59380")
+# Changement ici: champ pour plusieurs codes postaux
+search_cp_input = st.text_input("Vos codes postaux (séparés par des virgules)", "59380, 59190")
 margin = st.number_input("Marge ajoutée (€/L)", value=0.03, format="%.2f")
 
 if st.button("📊 Calculer"):
@@ -93,20 +94,24 @@ if st.button("📊 Calculer"):
         if df.empty:
             st.warning("Aucune station trouvée dans les données.")
         else:
-            # Changement ici: filtre sur la colonne "cp"
-            df_ville = df[df["cp"] == search_cp]
+            # Traitement des codes postaux saisis
+            # on supprime les espaces et on divise la chaîne en une liste
+            search_cp_list = [cp.strip() for cp in search_cp_input.split(',')]
+            
+            # Changement ici: filtre sur plusieurs codes postaux
+            df_cp = df[df["cp"].isin(search_cp_list)]
 
-            if df_ville.empty:
-                st.warning(f"Aucune station trouvée pour le code postal '{search_cp}'.")
+            if df_cp.empty:
+                st.warning(f"Aucune station trouvée pour les codes postaux '{search_cp_input}'.")
             else:
-                avg_price = df_ville["prix"].mean()
+                avg_price = df_cp["prix"].mean()
                 my_price = round(avg_price + margin, 3)
 
                 st.metric("Prix moyen", f"{avg_price:.3f} €/L")
                 st.metric("Mon prix proposé", f"{my_price:.3f} €/L")
 
-                st.map(df_ville[["latitude", "longitude"]])
-                st.dataframe(df_ville.sort_values("prix"))
+                st.map(df_cp[["latitude", "longitude"]])
+                st.dataframe(df_cp.sort_values("prix"))
     except requests.exceptions.RequestException as e:
         st.error(f"Erreur de connexion lors du téléchargement des données: {e}. Vérifiez votre connexion internet.")
     except (zipfile.BadZipFile, ET.ParseError) as e:
